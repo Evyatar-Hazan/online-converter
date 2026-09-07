@@ -354,6 +354,7 @@ export function ConverterWidget({ tool, locale }: ConverterWidgetProps) {
   const [shareCopied, setShareCopied] = useState(false);
   const [inputCopied, setInputCopied] = useState(false);
   const [pasted, setPasted] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
   const inputStats = useMemo(() => {
     const lines = input ? input.split(/\r\n|\r|\n/).length : 0;
@@ -421,6 +422,11 @@ export function ConverterWidget({ tool, locale }: ConverterWidgetProps) {
       }
     }
   }, [input, labels.conversionFailed, optionValues, tool.converterId, trackEvent]);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setHydrated(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     if (!autoConvert) return;
@@ -539,7 +545,12 @@ export function ConverterWidget({ tool, locale }: ConverterWidgetProps) {
   };
 
   return (
-    <section className="converter-widget" aria-labelledby="converter-title">
+    <section
+      className="converter-widget"
+      aria-labelledby="converter-title"
+      data-converter-widget={tool.slug}
+      data-hydrated={hydrated ? 'true' : 'false'}
+    >
       <div className="converter-toolbar">
         <div className="converter-heading">
           <p className="eyebrow">{labels.instant}</p>

@@ -1,6 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { converters } from '../../src/data/converters';
 import { getEditoriallyReviewedTools } from '../../src/lib/converter-content';
+
+async function gotoConverter(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator('[data-converter-widget][data-hydrated="true"]')).toBeVisible();
+}
 
 const categoryCount = 7;
 const infoPageCount = 4;
@@ -8,7 +13,7 @@ const reviewedConverters = getEditoriallyReviewedTools(converters);
 const expectedPublicSeoPages = 2 + categoryCount * 2 + infoPageCount * 2 + reviewedConverters.length * 2;
 
 test('English tool page converts JSON to CSV', async ({ page }) => {
-  await page.goto('/en/json-to-csv/');
+  await gotoConverter(page, '/en/json-to-csv/');
   await expect(page).toHaveTitle(/JSON to CSV Converter/);
   await expect(page.locator('h1')).toContainText('JSON to CSV');
   await page.getByRole('textbox', { name: 'Input' }).fill('[{"name":"Avi","city":"Jerusalem"}]');
@@ -66,7 +71,7 @@ test('all English category pages expose tool cards and SEO content', async ({ pa
 });
 
 test('converter page exposes useful options', async ({ page }) => {
-  await page.goto('/en/sort-lines/');
+  await gotoConverter(page, '/en/sort-lines/');
   await page.getByRole('textbox', { name: 'Input' }).fill('banana\nApple\ncherry');
   await page.getByLabel('Sort order').selectOption('desc');
   await page.getByLabel('Case sensitive').uncheck();
@@ -75,7 +80,7 @@ test('converter page exposes useful options', async ({ page }) => {
 });
 
 test('converter page shows a quick preview', async ({ page }) => {
-  await page.goto('/en/rgb-to-hex/');
+  await gotoConverter(page, '/en/rgb-to-hex/');
   await page.getByRole('textbox', { name: 'Input' }).fill('rgb(79, 70, 229)');
   await page.getByRole('button', { name: 'Convert' }).click();
   await expect(page.getByLabel('Quick preview')).toContainText('#4f46e5');
@@ -83,7 +88,7 @@ test('converter page shows a quick preview', async ({ page }) => {
 
 test('converter page can load input and options from a share link', async ({ page }) => {
   const options = encodeURIComponent(JSON.stringify({ direction: 'desc', caseSensitive: false }));
-  await page.goto(`/en/sort-lines/?input=banana%0AApple%0Acherry&options=${options}`);
+  await gotoConverter(page, `/en/sort-lines/?input=banana%0AApple%0Acherry&options=${options}`);
   await expect(page.getByRole('textbox', { name: 'Input' })).toHaveValue('banana\nApple\ncherry');
   await expect(page.getByLabel('Sort order')).toHaveValue('desc');
   await expect(page.getByLabel('Case sensitive')).not.toBeChecked();
@@ -92,7 +97,7 @@ test('converter page can load input and options from a share link', async ({ pag
 });
 
 test('converter page can reuse the output as new input', async ({ page }) => {
-  await page.goto('/en/json-formatter/');
+  await gotoConverter(page, '/en/json-formatter/');
   await page.getByRole('textbox', { name: 'Input' }).fill('{"name":"Avi","city":"Jerusalem"}');
   await page.getByRole('button', { name: 'Convert' }).click();
   const output = page.getByRole('textbox', { name: /Output/ });
@@ -102,7 +107,7 @@ test('converter page can reuse the output as new input', async ({ page }) => {
 });
 
 test('converter page applies new format options', async ({ page }) => {
-  await page.goto('/en/rgb-to-hex/');
+  await gotoConverter(page, '/en/rgb-to-hex/');
   await page.getByRole('textbox', { name: 'Input' }).fill('rgb(79, 70, 229)');
   await page.getByLabel('HEX case').selectOption('upper');
   await page.getByLabel('Include #').uncheck();
@@ -119,7 +124,7 @@ test('representative converters work across major categories', async ({ page }) 
   ];
 
   for (const item of cases) {
-    await page.goto(item.path);
+    await gotoConverter(page, item.path);
     await page.getByRole('textbox', { name: 'Input' }).fill(item.input);
     await page.getByRole('button', { name: 'Convert' }).click();
     await expect(page.getByRole('textbox', { name: /Output/ })).toHaveValue(new RegExp(item.output.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
@@ -127,7 +132,7 @@ test('representative converters work across major categories', async ({ page }) 
 });
 
 test('invalid input exposes an accessible error state', async ({ page }) => {
-  await page.goto('/en/json-to-csv/');
+  await gotoConverter(page, '/en/json-to-csv/');
   const input = page.getByRole('textbox', { name: 'Input' });
   await input.fill('{bad json');
   await page.getByRole('button', { name: 'Convert' }).click();
@@ -147,7 +152,7 @@ test('primary converter flow has no browser console errors', async ({ page }) =>
   });
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('/en/json-to-csv/');
+  await gotoConverter(page, '/en/json-to-csv/');
   await page.getByRole('textbox', { name: 'Input' }).fill('[{"name":"Avi","city":"Jerusalem"}]');
   await page.getByRole('button', { name: 'Convert' }).click();
   await expect(page.getByRole('textbox', { name: /Output/ })).toHaveValue(/name,city/);
@@ -155,7 +160,7 @@ test('primary converter flow has no browser console errors', async ({ page }) =>
 });
 
 test('tool pages emit privacy-safe analytics events', async ({ page }) => {
-  await page.goto('/en/json-to-csv/');
+  await gotoConverter(page, '/en/json-to-csv/');
   await expect
     .poll(() => page.evaluate(() => (window as Window & { dataLayer?: Array<Record<string, unknown>> }).dataLayer?.some((event) => event.event === 'view_tool')))
     .toBe(true);
@@ -217,7 +222,7 @@ test('analytics dashboard is internal and summarizes tracking readiness', async 
 
 test('mobile layout keeps the converter usable', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'mobile project only');
-  await page.goto('/en/base64-encode/');
+  await gotoConverter(page, '/en/base64-encode/');
   await expect(page.getByRole('textbox', { name: 'Input' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: /Output/ })).toBeVisible();
   await expect(page.locator('.tool-jump-nav')).toBeVisible();
@@ -227,7 +232,7 @@ test('mobile layout keeps the converter usable', async ({ page, isMobile }) => {
 
 test('mobile sort-lines keeps options and actions readable', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'mobile project only');
-  await page.goto('/en/sort-lines/');
+  await gotoConverter(page, '/en/sort-lines/');
   await expect(page.getByLabel('Sort order')).toBeVisible();
   await expect(page.getByLabel('Case sensitive')).toBeVisible();
   await expect(page.getByLabel('Source field actions toolbar').getByRole('button', { name: 'Load sample' })).toBeVisible();
@@ -236,7 +241,7 @@ test('mobile sort-lines keeps options and actions readable', async ({ page, isMo
 });
 
 test('Hebrew tool pages keep RTL chrome while textareas stay content-aware', async ({ page }) => {
-  await page.goto('/he/sort-lines/');
+  await gotoConverter(page, '/he/sort-lines/');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('.tool-jump-nav')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'קלט' })).toHaveAttribute('dir', 'auto');
