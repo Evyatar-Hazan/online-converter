@@ -95,16 +95,13 @@ export function getInverseConverter(source: ConverterTool) {
 }
 
 export function getWorkflowRelatedConverters(source: ConverterTool, limit = 3, exclude = new Set<string>()) {
-  const sourceIntent = getSearchIntent(source);
   return pickRankedTools(
     source,
     limit,
     (candidate) =>
       candidate.slug !== source.slug &&
       candidate.category !== source.category &&
-      (getSearchIntent(candidate) === sourceIntent ||
-        source.outputType === candidate.inputType ||
-        source.inputType === candidate.outputType ||
+      (source.outputType === candidate.inputType ||
         source.related.includes(candidate.slug) ||
         candidate.related.includes(source.slug)),
     exclude

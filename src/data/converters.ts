@@ -611,7 +611,7 @@ export const converters: ConverterTool[] = [
       { label: { en: 'API response', he: 'תגובת API' }, input: '{"ok":true,"data":{"count":2,"items":["he","en"]}}' }
     ],
     options: jsonIndentOptions,
-    faq: [...faqSpecific.textCase, faq.private, faq.free],
+    faq: [...faqSpecific.jsonFormatter, faq.private, faq.free],
     related: ['json-minifier', 'json-to-csv', 'yaml-to-json']
   },
   {
@@ -654,7 +654,7 @@ export const converters: ConverterTool[] = [
       { label: { en: 'URL text', he: 'טקסט לקישור' }, input: 'email=test@example.com&lang=he' }
     ],
     options: base64EncodeOptions,
-    faq: [...faqSpecific.discountCalculator, faq.private, faq.free],
+    faq: [...faqSpecific.base64Encode, faq.private, faq.free],
     related: ['base64-decode', 'url-encode', 'html-escape']
   },
   {

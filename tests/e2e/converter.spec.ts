@@ -86,6 +86,54 @@ test('converter page shows a quick preview', async ({ page }) => {
   await expect(page.getByLabel('Quick preview')).toContainText('#4f46e5');
 });
 
+test('reviewed FAQ stays tool-specific in HTML and FAQPage JSON-LD', async ({ page }) => {
+  const cases = [
+    {
+      path: '/en/json-formatter/',
+      expected: 'Does the JSON formatter also validate my JSON?',
+      unrelated: 'Which text case formats does this converter show?'
+    },
+    {
+      path: '/he/json-formatter/',
+      expected: 'האם מעצב ה־JSON גם מאמת את ה־JSON שלי?',
+      unrelated: 'אילו פורמטי אותיות הכלי הזה מציג?'
+    },
+    {
+      path: '/en/base64-encode/',
+      expected: 'Can this Base64 encoder handle Hebrew and Unicode text?',
+      unrelated: 'What does the discount calculator return?'
+    },
+    {
+      path: '/he/base64-encode/',
+      expected: 'האם מקודד Base64 הזה תומך בעברית ובטקסט Unicode?',
+      unrelated: 'מה מחזיר מחשבון ההנחה?'
+    }
+  ];
+
+  for (const item of cases) {
+    await gotoConverter(page, item.path);
+    const faqPanel = page.locator('#faq');
+    await expect(faqPanel).toContainText(item.expected);
+    await expect(faqPanel).not.toContainText(item.unrelated);
+
+    const faqSchema = await page.locator('script[type="application/ld+json"]').evaluateAll((scripts) =>
+      scripts.map((script) => script.textContent ?? '').find((text) => text.includes('"FAQPage"')) ?? ''
+    );
+    expect(faqSchema).toContain(item.expected);
+    expect(faqSchema).not.toContain(item.unrelated);
+  }
+});
+
+test('Sort Lines does not recommend unrelated date or color workflows in either locale', async ({ page }) => {
+  for (const locale of ['en', 'he']) {
+    await gotoConverter(page, `/${locale}/sort-lines/`);
+
+    for (const slug of ['timestamp-to-date', 'date-to-timestamp', 'hex-to-rgb', 'rgb-to-hex']) {
+      await expect(page.locator(`a[href="/${locale}/${slug}/"]`)).toHaveCount(0);
+    }
+  }
+});
+
 test('converter page can load input and options from a share link', async ({ page }) => {
   const options = encodeURIComponent(JSON.stringify({ direction: 'desc', caseSensitive: false }));
   await gotoConverter(page, `/en/sort-lines/?input=banana%0AApple%0Acherry&options=${options}`);

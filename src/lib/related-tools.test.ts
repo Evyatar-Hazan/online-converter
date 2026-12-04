@@ -43,6 +43,15 @@ describe('related tools ranking', () => {
     expect(workflow.every((tool) => tool.category !== 'data')).toBe(true);
   });
 
+  it('does not fill Sort Lines workflow links with unrelated date or color tools', () => {
+    const workflow = getWorkflowRelatedConverters(converterBySlug.get('sort-lines')!, 3);
+
+    expect(workflow).toEqual([]);
+    expect(workflow.map((tool) => tool.slug)).not.toEqual(
+      expect.arrayContaining(['timestamp-to-date', 'date-to-timestamp', 'hex-to-rgb', 'rgb-to-hex'])
+    );
+  });
+
   it('builds category-related recommendations inside the current category', () => {
     const related = getCategoryRelatedConverters(converterBySlug.get('json-to-csv')!, 3);
 
